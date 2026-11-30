@@ -92,7 +92,9 @@ export function DataTable<TData, TValue>({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+      {/* The search box and filters stay pinned while the list scrolls, so they
+          are always reachable without scrolling back up. */}
+      <div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-2 bg-background/90 px-4 py-2 backdrop-blur md:-mx-6 md:px-6">
         <div className="relative w-full max-w-sm">
           <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
           <Input
@@ -152,7 +154,9 @@ export function DataTable<TData, TValue>({
         )}
       </div>
 
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
+      {/* On a phone the buttons drop onto their own row and sit on the left,
+          so they stay clear of the floating assistant button. */}
+      <div className="flex flex-col gap-3 pb-1 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <span>
           {filteredCount} {filteredCount === 1 ? 'result' : 'results'}
         </span>

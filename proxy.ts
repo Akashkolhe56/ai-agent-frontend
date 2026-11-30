@@ -1,7 +1,17 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 const AUTH_COOKIE = 'token'; // must match the cookie name Express sets
-const publicPaths = ['/login', '/register'];
+// Pages a signed-out visitor may open: sign in, sign up, recover a password, the
+// public contact form and the legal pages. Everything else needs a session.
+const publicPaths = [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/contact',
+  '/terms',
+  '/privacy',
+];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

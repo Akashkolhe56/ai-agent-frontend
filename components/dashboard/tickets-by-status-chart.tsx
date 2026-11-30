@@ -1,6 +1,7 @@
 'use client';
 
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
+import { statusTextClass } from '@/components/shared/status-badge';
 
 const colors: Record<string, string> = {
   open: 'var(--chart-1)',
@@ -71,7 +72,8 @@ export function TicketsByStatusChart({ data }: { data: { status: string; count: 
                 className="size-2 rounded-full"
                 style={{ background: colors[entry.status] ?? 'var(--chart-2)' }}
               />
-              <span className="text-muted-foreground">{entry.status}</span>
+              {/* The status is coloured, so it reads the same as the badges. */}
+              <span className={statusTextClass(entry.status)}>{entry.status}</span>
             </span>
             <span className="font-medium">{entry.count}</span>
           </li>

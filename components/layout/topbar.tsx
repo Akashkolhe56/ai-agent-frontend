@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CircleHelp, Menu, Search } from 'lucide-react';
 import { AssistantChat } from '@/components/chat/assistant-chat';
+import { RoleRequestEntry } from '@/components/auth/request-role';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { LogoMark } from '@/components/brand/logo';
@@ -82,6 +83,10 @@ export function Topbar() {
           >
             <Search className="size-4" />
           </Button>
+
+          {/* Available on every screen size: on a phone it is an icon. */}
+          <RoleRequestEntry className="hidden sm:inline-flex" />
+          <RoleRequestEntry className="sm:hidden" compact />
 
           <Button
             variant="ghost"

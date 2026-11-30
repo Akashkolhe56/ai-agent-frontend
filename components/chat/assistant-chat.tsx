@@ -241,7 +241,9 @@ export function AssistantChat() {
       {open ? (
         <section
           aria-label="Platform assistant"
-          className="fixed right-4 bottom-20 z-50 flex h-[26rem] w-[calc(100vw-2rem)] max-w-96 flex-col overflow-hidden rounded-2xl border bg-card shadow-2xl sm:right-6"
+          // The panel floats above the bottom of the screen, clear of the table
+          // pagination row, so "Next" is never hidden behind it.
+          className="fixed right-4 bottom-40 z-50 flex h-[24rem] max-h-[calc(100dvh-14rem)] w-[calc(100vw-2rem)] max-w-96 flex-col overflow-hidden rounded-2xl border bg-card shadow-2xl sm:right-6"
         >
           <header className="flex items-center gap-2.5 border-b bg-linear-to-r from-brand-soft to-card px-3 py-2.5">
             <span className="bg-brand-gradient shadow-brand flex size-8 shrink-0 items-center justify-center rounded-lg text-white">

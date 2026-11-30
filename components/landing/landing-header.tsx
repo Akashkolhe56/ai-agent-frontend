@@ -37,6 +37,12 @@ export function LandingHeader() {
               {l.label}
             </a>
           ))}
+          <Link
+            href="/contact"
+            className="rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            Contact
+          </Link>
         </nav>
 
         <div className="flex items-center gap-1.5">
@@ -92,6 +98,14 @@ export function LandingHeader() {
                 <ArrowRight className="size-3.5 opacity-50" />
               </a>
             ))}
+            <Link
+              href="/contact"
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-between rounded-xl px-3 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              Contact
+              <ArrowRight className="size-3.5 opacity-50" />
+            </Link>
           </nav>
 
           <div className="mt-auto space-y-2 border-t p-4">

@@ -26,8 +26,11 @@ npm install
 Create `.env.local`:
 
 ```
-NEXT_PUBLIC_API_URL=http://localhost:5000/api
+NEXT_PUBLIC_API_URL=/api
+BACKEND_URL=http://localhost:5000
 ```
+
+The browser only ever talks to this app. Next forwards `/api` calls to the backend, so the session cookie is set on the same host as the app and is always sent — even when you reach the app from a phone or another device on the network.
 
 Start the app:
 
@@ -41,8 +44,9 @@ Sign in with an account created by the backend's seed script. Restart `npm run d
 
 | Variable | Where | Description |
 | --- | --- | --- |
-| `NEXT_PUBLIC_API_URL` | Local | Backend URL, for example `http://localhost:5000/api` |
+| `NEXT_PUBLIC_API_URL` | Local | `/api`, so the browser only talks to this app |
 | `NEXT_PUBLIC_API_URL` | Vercel | `/api`, so the browser talks to one domain |
+| `BACKEND_URL` | Local | `http://localhost:5000` |
 | `BACKEND_URL` | Vercel | Your Render backend URL, with no trailing slash. Vercel forwards `/api` calls to it |
 
 ## Scripts
@@ -63,6 +67,9 @@ Sign in with an account created by the backend's seed script. Restart `npm run d
 | --- | --- |
 | `/` | Public landing page |
 | `/login`, `/register` | Sign in and sign up |
+| `/forgot-password`, `/reset-password` | Recover a password (both work without a session) |
+| `/contact` | Public contact form |
+| `/terms`, `/privacy` | Terms and conditions, and the privacy policy |
 | `/dashboard` | Ticket and run overview |
 | `/tickets` | Filter, search and reassign tickets |
 | `/workflows` | Build workflows, run them on a chosen ticket |
@@ -86,8 +93,8 @@ The permission table lives in `lib/permissions.ts`.
 
 ```
 app/
-  (auth)/         login and register
-  (marketing)/    landing page
+  (auth)/         login, register, forgot and reset password
+  (marketing)/    landing page, terms and conditions, privacy policy
   (dashboard)/    the signed-in app: dashboard, tickets, workflows, runs, extractions, settings
 components/
   layout/ shared/ tickets/ workflows/ runs/ extractions/ dashboard/ landing/ ui/
@@ -107,7 +114,7 @@ Components never call the API directly. They use the hooks in `hooks/`.
 npm test
 ```
 
-Tests cover form validation, role permissions, the CSV export, error messages, the login form and the run ticket picker. They run without a backend.
+Tests cover form validation, role permissions, the CSV export, error messages, the login form, the password reset flow and the run ticket picker. They run without a backend.
 
 CI (GitHub Actions) runs lint, typecheck, tests and build on every push and pull request.
 
@@ -125,6 +132,8 @@ CI (GitHub Actions) runs lint, typecheck, tests and build on every push and pull
 | --- | --- |
 | `ERR_CONNECTION_REFUSED` on `:5000` | The backend is not running |
 | Login says "Invalid email or password" | The password does not match the database the backend uses |
+| Signing in shows a success message but stays on the login page | The session cookie did not reach the app. Check that `NEXT_PUBLIC_API_URL=/api` and `BACKEND_URL` are set, then restart `npm run dev` |
+| Password reset says nothing arrived | The backend has no mail set up, or the send failed. `npm run mail:test` in the backend checks it. Outside production the reset page shows the link directly |
 | `/api/health` returns 404 on Vercel | `BACKEND_URL` or the rewrite is missing, or the latest code is not on `main`. Redeploy after fixing |
 | Route not found for an API call | The frontend is pointing at a backend that does not have that route. Check `NEXT_PUBLIC_API_URL` |
 | Type errors from `.next/types` after moving a route | Delete the `.next` folder and rebuild |

@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, ChevronDown, KeyRound, LogOut, Settings } from 'lucide-react';
+import { BookOpen, ChevronDown, KeyRound, LogOut, Settings, UserPlus } from 'lucide-react';
 import { ChangePasswordDialog } from '@/components/auth/change-password-dialog';
+import { RequestRoleDialog } from '@/components/auth/request-role';
 import { useLogout } from '@/hooks/useAuth';
+import { useRoleRequests } from '@/hooks/useRoleRequests';
 import { useUiStore } from '@/lib/ui-store';
 import { useAuth } from '@/providers/auth-provider';
 
@@ -12,8 +14,10 @@ export function UserMenu() {
   const { user, can } = useAuth();
   const logout = useLogout();
   const setHelpOpen = useUiStore((s) => s.setHelpOpen);
+  const { pendingCount } = useRoleRequests();
   const [open, setOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [requestOpen, setRequestOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -84,7 +88,26 @@ export function UserMenu() {
               >
                 <Settings className="size-4 text-muted-foreground" />
                 Settings
+                {pendingCount > 0 && (
+                  <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold text-white">
+                    {pendingCount > 9 ? '9+' : pendingCount}
+                  </span>
+                )}
               </Link>
+            )}
+            {!can('users:manage') && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  setRequestOpen(true);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-muted"
+              >
+                <UserPlus className="size-4 text-muted-foreground" />
+                Request a role
+              </button>
             )}
             <button
               type="button"
@@ -126,6 +149,7 @@ export function UserMenu() {
       )}
 
       <ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
+      <RequestRoleDialog open={requestOpen} onOpenChange={setRequestOpen} />
     </div>
   );
 }

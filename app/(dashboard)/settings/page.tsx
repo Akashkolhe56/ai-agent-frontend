@@ -4,6 +4,7 @@ import { RequirePermission } from '@/components/auth/guards';
 import { PageGuide } from '@/components/layout/page-guide';
 import { PageHeader } from '@/components/layout/page-header';
 import { ProfileCard } from '@/components/settings/profile-card';
+import { RoleRequestsCard } from '@/components/settings/role-requests-card';
 import { UsersTable } from '@/components/settings/users-table';
 import { TableContentSkeleton } from '@/components/shared/skeletons';
 
@@ -36,6 +37,7 @@ export default function SettingsPage() {
       />
       <ProfileCard />
       <RequirePermission permission="users:manage">
+        <RoleRequestsCard />
         <Suspense fallback={<TableContentSkeleton columns={5} rows={5} filters={2} />}>
           <UsersTable />
         </Suspense>
