@@ -149,6 +149,16 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               <Lock className="size-3" />
               Protected by role-based access and an auditable run history.
             </p>
+
+            <p className="mt-3 text-center text-[11px] text-muted-foreground">
+              <Link href="/terms" className="hover:text-foreground">
+                Terms and conditions
+              </Link>
+              <span className="mx-1.5 text-muted-foreground/50">·</span>
+              <Link href="/privacy" className="hover:text-foreground">
+                Privacy policy
+              </Link>
+            </p>
           </div>
         </div>
       </div>

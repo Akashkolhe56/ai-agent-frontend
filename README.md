@@ -69,6 +69,7 @@ Sign in with an account created by the backend's seed script. Restart `npm run d
 | `/login`, `/register` | Sign in and sign up |
 | `/forgot-password`, `/reset-password` | Recover a password (both work without a session) |
 | `/contact` | Public contact form |
+| `/terms`, `/privacy` | Terms and conditions, and the privacy policy |
 | `/dashboard` | Ticket and run overview |
 | `/tickets` | Filter, search and reassign tickets |
 | `/workflows` | Build workflows, run them on a chosen ticket |
@@ -93,7 +94,7 @@ The permission table lives in `lib/permissions.ts`.
 ```
 app/
   (auth)/         login, register, forgot and reset password
-  (marketing)/    landing page
+  (marketing)/    landing page, terms and conditions, privacy policy
   (dashboard)/    the signed-in app: dashboard, tickets, workflows, runs, extractions, settings
 components/
   layout/ shared/ tickets/ workflows/ runs/ extractions/ dashboard/ landing/ ui/

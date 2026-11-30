@@ -161,6 +161,18 @@ export default function RegisterPage() {
         administrator can grant agent or admin permissions from Settings.
       </p>
 
+      <p className="mt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+        By creating an account you agree to our{' '}
+        <Link href="/terms" className="font-medium text-foreground underline underline-offset-4">
+          Terms and conditions
+        </Link>{' '}
+        and{' '}
+        <Link href="/privacy" className="font-medium text-foreground underline underline-offset-4">
+          Privacy policy
+        </Link>
+        .
+      </p>
+
       <p className="mt-4 text-center text-sm text-muted-foreground">
         Already have an account?{' '}
         <Link href="/login" className="font-medium text-foreground underline underline-offset-4">
