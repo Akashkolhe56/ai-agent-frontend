@@ -8,6 +8,7 @@ import type {
   ForgotPasswordInput,
   LoginInput,
   RegisterInput,
+  ResetPasswordInput,
 } from '@/lib/validations/auth';
 import type { User } from '@/types/user';
 
@@ -67,9 +68,33 @@ export function useRegister() {
 
 export function useForgotPassword() {
   return useMutation({
-    mutationFn: async ({ email }: ForgotPasswordInput) => {
-      await api.post('/auth/forgot-password', { email }, { timeout: AUTH_TIMEOUT_MS });
+    mutationFn: async ({ email }: ForgotPasswordInput) =>
+      (
+        await api.post<{ ok: boolean; resetUrl?: string | null }>(
+          '/auth/forgot-password',
+          { email },
+          { timeout: AUTH_TIMEOUT_MS },
+        )
+      ).data,
+  });
+}
+
+export function useResetPassword() {
+  const router = useRouter();
+  return useMutation({
+    mutationFn: async ({ token, password }: ResetPasswordInput) => {
+      await api.post(
+        '/auth/reset-password',
+        { token, password },
+        { timeout: AUTH_TIMEOUT_MS },
+      );
     },
+    onSuccess: () => {
+      toast.success('Password updated. Sign in with your new password.');
+      // The reset does not open a session, so the user signs in again.
+      router.replace('/login');
+    },
+    onError: (e) => toast.error(getErrorMessage(e, 'Could not reset your password')),
   });
 }
 

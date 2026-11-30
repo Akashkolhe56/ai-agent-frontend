@@ -32,7 +32,7 @@ function errorMessage(error: unknown) {
 
 export default function ForgotPasswordPage() {
   const forgot = useForgotPassword();
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<{ email: string; resetUrl: string | null } | null>(null);
   const {
     register,
     handleSubmit,
@@ -49,9 +49,25 @@ export default function ForgotPasswordPage() {
         </span>
         <h1 className="mt-5 text-2xl font-semibold tracking-tight">Check your inbox</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          If an account exists for <span className="font-medium text-foreground">{sentTo}</span>,
-          reset instructions are on their way. The link expires shortly for your security.
+          If an account exists for{' '}
+          <span className="font-medium text-foreground">{sentTo.email}</span>, a reset link is on its
+          way. The link expires in 30 minutes.
         </p>
+
+        {sentTo.resetUrl && (
+          <div className="mt-4 rounded-lg border border-amber-300/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+            <p className="font-medium">No mail service in this environment</p>
+            <p className="mt-1 break-all">
+              The link is also in the server log. Open it:{' '}
+              <a
+                href={sentTo.resetUrl}
+                className="font-medium underline underline-offset-2"
+              >
+                {sentTo.resetUrl}
+              </a>
+            </p>
+          </div>
+        )}
 
         <Link
           href="/login"
@@ -76,12 +92,14 @@ export default function ForgotPasswordPage() {
       </span>
       <h1 className="mt-5 text-2xl font-semibold tracking-tight">Reset your password</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Enter the email you signed up with and we'll send a reset link.
+        Enter the email you signed up with and we&apos;ll send a reset link.
       </p>
 
       <form
         onSubmit={handleSubmit((values) =>
-          forgot.mutate(values, { onSuccess: () => setSentTo(values.email) }),
+          forgot.mutate(values, {
+            onSuccess: (data) => setSentTo({ email: values.email, resetUrl: data.resetUrl ?? null }),
+          }),
         )}
         noValidate
         className="mt-6 space-y-4"

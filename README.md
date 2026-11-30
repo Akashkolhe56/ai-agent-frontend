@@ -63,6 +63,8 @@ Sign in with an account created by the backend's seed script. Restart `npm run d
 | --- | --- |
 | `/` | Public landing page |
 | `/login`, `/register` | Sign in and sign up |
+| `/forgot-password`, `/reset-password` | Recover a password (both work without a session) |
+| `/contact` | Public contact form |
 | `/dashboard` | Ticket and run overview |
 | `/tickets` | Filter, search and reassign tickets |
 | `/workflows` | Build workflows, run them on a chosen ticket |
@@ -86,7 +88,7 @@ The permission table lives in `lib/permissions.ts`.
 
 ```
 app/
-  (auth)/         login and register
+  (auth)/         login, register, forgot and reset password
   (marketing)/    landing page
   (dashboard)/    the signed-in app: dashboard, tickets, workflows, runs, extractions, settings
 components/
@@ -107,7 +109,7 @@ Components never call the API directly. They use the hooks in `hooks/`.
 npm test
 ```
 
-Tests cover form validation, role permissions, the CSV export, error messages, the login form and the run ticket picker. They run without a backend.
+Tests cover form validation, role permissions, the CSV export, error messages, the login form, the password reset flow and the run ticket picker. They run without a backend.
 
 CI (GitHub Actions) runs lint, typecheck, tests and build on every push and pull request.
 
@@ -125,6 +127,7 @@ CI (GitHub Actions) runs lint, typecheck, tests and build on every push and pull
 | --- | --- |
 | `ERR_CONNECTION_REFUSED` on `:5000` | The backend is not running |
 | Login says "Invalid email or password" | The password does not match the database the backend uses |
+| Password reset says nothing arrived | There is no mail service yet. The link is in the backend's server log, and outside production the page shows it directly |
 | `/api/health` returns 404 on Vercel | `BACKEND_URL` or the rewrite is missing, or the latest code is not on `main`. Redeploy after fixing |
 | Route not found for an API call | The frontend is pointing at a backend that does not have that route. Check `NEXT_PUBLIC_API_URL` |
 | Type errors from `.next/types` after moving a route | Delete the `.next` folder and rebuild |
