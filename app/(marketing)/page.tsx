@@ -16,6 +16,7 @@ import {
   KeyRound,
   Layers,
   Lock,
+  Mail,
   MousePointerClick,
   Receipt,
   ScanLine,
@@ -31,6 +32,7 @@ import { LandingHeader } from '@/components/landing/landing-header';
 import { ProductPreview } from '@/components/landing/product-preview';
 import { ProductShowcase } from '@/components/landing/product-showcase';
 import { buttonVariants } from '@/components/ui/button';
+import { SUPPORT_EMAIL, supportMailto } from '@/lib/contact';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
@@ -575,7 +577,7 @@ export default function LandingPage() {
 
       <footer className="border-t bg-muted/20">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-          <div className="grid gap-8 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
+          <div className="grid gap-8 md:grid-cols-[1.6fr_1fr_1fr_1fr_1fr]">
             <div>
               <div className="flex items-center gap-2 font-semibold">
                 <span className="bg-brand-gradient shadow-brand flex size-8 items-center justify-center rounded-lg text-white">
@@ -663,6 +665,27 @@ export default function LandingPage() {
                     Common questions
                   </a>
                 </li>
+              </ul>
+            </div>
+
+            <div>
+              <p className="text-sm font-medium">Contact</p>
+              <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                <li>
+                  <Link href="/contact" className="transition-colors hover:text-foreground">
+                    Message us
+                  </Link>
+                </li>
+                <li>
+                  <a
+                    href={supportMailto()}
+                    className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
+                  >
+                    <Mail className="size-3.5" />
+                    Email us
+                  </a>
+                </li>
+                <li className="break-all text-xs text-muted-foreground/80">{SUPPORT_EMAIL}</li>
               </ul>
             </div>
           </div>

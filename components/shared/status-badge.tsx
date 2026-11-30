@@ -13,6 +13,15 @@ const styles = {
 
 type Tone = keyof typeof styles;
 
+// The same tones, for plain text that has to match a badge.
+const textStyles: Record<Tone, string> = {
+  neutral: 'text-muted-foreground',
+  info: 'text-blue-700 dark:text-blue-300',
+  success: 'text-green-700 dark:text-green-300',
+  warning: 'text-amber-700 dark:text-amber-300',
+  danger: 'text-red-700 dark:text-red-300',
+};
+
 // One place that decides which status gets which colour.
 const statusTone: Record<string, Tone> = {
   // tickets
@@ -53,4 +62,12 @@ export function StatusBadge({ status }: { status: string }) {
       {label}
     </span>
   );
+}
+
+/**
+ * The colour a status should have when it is written as plain text, so a
+ * status reads the same everywhere it appears.
+ */
+export function statusTextClass(status: string) {
+  return textStyles[statusTone[status.toLowerCase()] ?? 'neutral'];
 }

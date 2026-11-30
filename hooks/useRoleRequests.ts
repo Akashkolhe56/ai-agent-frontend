@@ -1,9 +1,11 @@
 'use client';
 
-import { useLocalStore } from '@/hooks/use-local-store';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { api } from '@/lib/api';
+import { getErrorMessage } from '@/lib/errors';
+import { useAuth } from '@/providers/auth-provider';
 import type { Role } from '@/types/user';
-
-export const ROLE_REQUESTS_KEY = 'agent-platform:role-requests';
 
 export type RoleRequestStatus = 'pending' | 'approved' | 'rejected';
 
@@ -21,56 +23,76 @@ export type RoleRequest = {
   resolvedBy?: string;
 };
 
-export type NewRoleRequest = Pick<
-  RoleRequest,
-  'userId' | 'name' | 'email' | 'currentRole' | 'requestedRole' | 'note'
->;
+export type NewRoleRequest = {
+  requestedRole: Role;
+  note: string;
+};
 
-const EMPTY: RoleRequest[] = [];
-
-function newId() {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
+const ALL_KEY = ['role-requests'];
+const MINE_KEY = ['role-requests', 'mine'];
 
 /**
- * Role requests are stored per browser (localStorage) so the flow works without
- * a backend endpoint. The admin approval panel reads the same key.
+ * Role requests live on the server, so an admin sees what other people asked
+ * for. (They used to live in localStorage, which only ever showed the person
+ * who made the request their own copy.)
  */
 export function useRoleRequests() {
-  const [requests, setRequests] = useLocalStore<RoleRequest[]>(ROLE_REQUESTS_KEY, EMPTY);
+  const { user, can } = useAuth();
+  const isAdmin = can('users:manage');
+  const queryClient = useQueryClient();
 
-  const pendingOf = (userId: string) =>
+  const mine = useQuery({
+    queryKey: MINE_KEY,
+    queryFn: async () => (await api.get<RoleRequest[]>('/role-requests/mine')).data,
+  });
+
+  const all = useQuery({
+    queryKey: ALL_KEY,
+    queryFn: async () => (await api.get<RoleRequest[]>('/role-requests')).data,
+    enabled: isAdmin,
+  });
+
+  const create = useMutation({
+    mutationFn: async (input: { requestedRole: Role; note: string }) =>
+      (await api.post<RoleRequest>('/role-requests', input)).data,
+    onSuccess: (request) => {
+      toast.success(`Request sent — an admin can approve the ${request.requestedRole} role in Settings.`);
+      queryClient.invalidateQueries({ queryKey: ALL_KEY });
+      queryClient.invalidateQueries({ queryKey: MINE_KEY });
+    },
+    onError: (e) => toast.error(getErrorMessage(e, 'Could not send the request')),
+  });
+
+  const resolve = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: 'approved' | 'rejected' }) =>
+      (await api.patch<RoleRequest>(`/role-requests/${id}`, { status })).data,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ALL_KEY });
+      queryClient.invalidateQueries({ queryKey: MINE_KEY });
+      // The list of people and their roles changed, and so may the signed-in
+      // user's own permissions.
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['me'] });
+    },
+    onError: (e) => toast.error(getErrorMessage(e, 'Could not update the request')),
+  });
+
+  const requests = isAdmin ? (all.data ?? []) : (mine.data ?? []);
+
+  const pendingFor = (userId: string) =>
     requests.find((request) => request.userId === userId && request.status === 'pending');
-
-  const submit = (input: NewRoleRequest): RoleRequest | null => {
-    const existing = pendingOf(input.userId);
-    if (existing) return existing;
-
-    const request: RoleRequest = {
-      ...input,
-      id: newId(),
-      status: 'pending',
-      createdAt: new Date().toISOString(),
-    };
-    setRequests([request, ...requests]);
-    return request;
-  };
-
-  const resolve = (id: string, status: RoleRequest['status'], resolvedBy: string) => {
-    setRequests((prev) =>
-      prev.map((request) =>
-        request.id === id
-          ? { ...request, status, resolvedAt: new Date().toISOString(), resolvedBy }
-          : request,
-      ),
-    );
-  };
 
   return {
     requests,
     pendingCount: requests.filter((request) => request.status === 'pending').length,
-    pendingFor: pendingOf,
-    submit,
-    resolve,
+    pendingFor,
+    submit: (input: NewRoleRequest) =>
+      create.mutate({ requestedRole: input.requestedRole, note: input.note }),
+    resolve: (id: string, status: 'approved' | 'rejected') => resolve.mutate({ id, status }),
+    isSubmitting: create.isPending,
+    isResolving: resolve.isPending,
+    /** The signed-in person's own request, if it is still waiting. */
+    ownPending: mine.data?.find((request) => request.status === 'pending'),
+    userId: user.id,
   };
 }

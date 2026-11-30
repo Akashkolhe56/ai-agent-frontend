@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { SUPPORT_EMAIL, supportMailto } from '@/lib/contact';
 import { getErrorMessage } from '@/lib/errors';
 
 export default function ContactPage() {
@@ -31,6 +33,21 @@ export default function ContactPage() {
     <main className="mx-auto max-w-xl px-6 py-12 pb-28">
       <h1 className="text-3xl font-bold">Message us</h1>
       <p className="mt-2 text-gray-500">Questions, feedback or a problem? Send us a note.</p>
+
+      <div className="mt-6 flex items-start gap-3 rounded-xl border border-violet-200 bg-violet-50/70 p-4">
+        <Mail className="mt-0.5 size-4 shrink-0 text-violet-600" />
+        <p className="text-sm text-gray-600">
+          <span className="font-medium text-gray-900">Prefer email?</span> Write to us directly at{' '}
+          <a
+            href={supportMailto('Message from the contact form')}
+            className="font-medium text-violet-700 underline underline-offset-2 hover:text-violet-800"
+          >
+            {SUPPORT_EMAIL}
+          </a>
+          . We usually reply within one working day.
+        </p>
+      </div>
+
       <form onSubmit={onSubmit} className="mt-8 space-y-4">
         <input name="name" required maxLength={80} placeholder="Your name" className={field} />
         <input name="email" type="email" required placeholder="Your email" className={field} />

@@ -9,6 +9,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useResetPassword } from '@/hooks/useAuth';
+import { supportMailto } from '@/lib/contact';
 import { getErrorMessage } from '@/lib/errors';
 import { resetPasswordSchema, type ResetPasswordInput } from '@/lib/validations/auth';
 import { cn } from '@/lib/utils';
@@ -49,6 +50,16 @@ export function ResetPasswordForm({ token }: { token: string }) {
           Request a new link
           <ArrowRight className="size-4" />
         </Link>
+
+        <p className="mt-4 text-center text-sm text-muted-foreground">
+          Still stuck?{' '}
+          <a
+            href={supportMailto('Password reset help')}
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            Email us
+          </a>
+        </p>
       </div>
     );
   }

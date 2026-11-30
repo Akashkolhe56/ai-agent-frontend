@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { ArrowRight, Eye, EyeOff, Lock, Mail, Sparkles } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, KeyRound, Lock, Mail, Sparkles } from 'lucide-react';
 import { DemoAccounts } from '@/components/auth/demo-accounts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,11 +16,16 @@ import { loginSchema, type LoginInput } from '@/lib/validations/auth';
 export default function LoginPage() {
   const login = useLogin();
   const [showPassword, setShowPassword] = useState(false);
+  // Stays true from a successful sign-in until the page unmounts, so the
+  // button keeps saying what is happening instead of snapping back to "Sign in".
+  const [redirecting, setRedirecting] = useState(false);
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) });
+
+  const busy = login.isPending || redirecting;
 
   return (
     <div className="relative overflow-hidden rounded-2xl border bg-card/90 p-6 shadow-xl backdrop-blur sm:p-8">
@@ -35,7 +40,9 @@ export default function LoginPage() {
       </p>
 
       <form
-        onSubmit={handleSubmit((values) => login.mutate(values))}
+        onSubmit={handleSubmit((values) =>
+          login.mutate(values, { onSuccess: () => setRedirecting(true) }),
+        )}
         noValidate
         className="mt-6 space-y-4"
       >
@@ -93,19 +100,26 @@ export default function LoginPage() {
         <Button
           type="submit"
           className="bg-brand-gradient shadow-brand h-10 w-full text-white hover:brightness-105"
-          disabled={login.isPending}
+          disabled={busy}
         >
-          {login.isPending ? 'Signing in…' : 'Sign in'}
-          {!login.isPending && <ArrowRight className="size-4" />}
+          {busy ? 'Signing in…' : 'Sign in'}
+          {!busy && <ArrowRight className="size-4" />}
         </Button>
 
         {login.isError && (
-          <p
+          <div
             role="alert"
             className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
           >
-            {getErrorMessage(login.error, 'Sign in failed. Check your email and password.')}
-          </p>
+            <p>{getErrorMessage(login.error, 'Sign in failed. Check your email and password.')}</p>
+            <Link
+              href="/forgot-password"
+              className="mt-1.5 inline-flex items-center gap-1.5 font-medium underline underline-offset-2"
+            >
+              <KeyRound className="size-3.5" />
+              Forgot your password? Reset it
+            </Link>
+          </div>
         )}
       </form>
 

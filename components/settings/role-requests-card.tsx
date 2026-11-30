@@ -3,12 +3,10 @@
 import { useState } from 'react';
 import { Check, Clock, Inbox, UserRoundCheck, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { StatusBadge } from '@/components/shared/status-badge';
+import { StatusBadge, statusTextClass } from '@/components/shared/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useRoleRequests, type RoleRequest } from '@/hooks/useRoleRequests';
-import { useUpdateUserRole, useUsers } from '@/hooks/useUsers';
-import { useAuth } from '@/providers/auth-provider';
 
 function timestamp(iso: string) {
   return new Date(iso).toLocaleString('en-IN', {
@@ -31,45 +29,24 @@ function initials(name: string) {
 
 /**
  * Admin side of the role-request flow: approve or reject what people asked for.
- * Approving also pushes the role to the backend through the existing users API
- * when the account can be matched by email.
+ * The server applies the role on approval, so approving it is one request.
  */
 export function RoleRequestsCard() {
-  const { user: me } = useAuth();
   const { requests, resolve } = useRoleRequests();
-  const { data: users } = useUsers();
-  const updateRole = useUpdateUserRole();
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const approve = async (request: RoleRequest) => {
+  const approve = (request: RoleRequest) => {
     setBusyId(request.id);
-    try {
-      const target = (users ?? []).find(
-        (candidate) => candidate.email.toLowerCase() === request.email.toLowerCase(),
-      );
-      if (target) {
-        if (target.role !== request.requestedRole) {
-          // The mutation toasts the result (and any error) itself.
-          await updateRole.mutateAsync({ id: target.id, role: request.requestedRole });
-        } else {
-          toast.info(`${request.name} already has the ${request.requestedRole} role.`);
-        }
-      } else {
-        toast.warning(
-          `No account matched ${request.email} — the request is approved, but the role was not changed.`,
-        );
-      }
-      resolve(request.id, 'approved', me.name);
-    } catch {
-      // Failure already reported by useUpdateUserRole; leave the request pending.
-    } finally {
-      setBusyId(null);
-    }
+    resolve(request.id, 'approved');
+    toast.success(`${request.name} is now an ${request.requestedRole}.`);
+    setBusyId(null);
   };
 
   const reject = (request: RoleRequest) => {
-    resolve(request.id, 'rejected', me.name);
+    setBusyId(request.id);
+    resolve(request.id, 'rejected');
     toast.success(`Role request from ${request.name} rejected.`);
+    setBusyId(null);
   };
 
   const pendingCount = requests.filter((request) => request.status === 'pending').length;
@@ -139,7 +116,14 @@ export function RoleRequestsCard() {
                           <Clock className="size-3" />
                           {timestamp(request.createdAt)}
                           {request.resolvedBy && request.resolvedAt && (
-                            <> · {request.status} by {request.resolvedBy}</>
+                            <>
+                              {' · '}
+                              <span className={statusTextClass(request.status)}>
+                                {request.status}
+                              </span>
+                              {' by '}
+                              {request.resolvedBy}
+                            </>
                           )}
                         </p>
                       </div>

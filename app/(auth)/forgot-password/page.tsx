@@ -10,18 +10,19 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useForgotPassword } from '@/hooks/useAuth';
+import { SUPPORT_EMAIL, supportMailto } from '@/lib/contact';
 import { getErrorMessage } from '@/lib/errors';
 import { forgotPasswordSchema, type ForgotPasswordInput } from '@/lib/validations/auth';
 import { cn } from '@/lib/utils';
 
-// Statuses that mean "this backend has no reset route" rather than a bad email.
+// Statuses that mean "this server has no reset route" rather than a bad email.
 const NO_RESET_ROUTE = [404, 405, 501];
 
 function errorMessage(error: unknown) {
   if (isAxiosError(error)) {
     const status = error.response?.status;
     if (status && NO_RESET_ROUTE.includes(status)) {
-      return 'Password reset is not set up for this workspace yet. Ask an administrator to reset your password for you.';
+      return 'This server does not have the password reset route, so it is running an older build. Restart the backend and try again.';
     }
     if (error.request && !error.response) {
       return 'Cannot reach the server. Check your connection and try again.';
@@ -32,7 +33,11 @@ function errorMessage(error: unknown) {
 
 export default function ForgotPasswordPage() {
   const forgot = useForgotPassword();
-  const [sentTo, setSentTo] = useState<{ email: string; resetUrl: string | null } | null>(null);
+  const [sentTo, setSentTo] = useState<{
+    email: string;
+    resetUrl: string | null;
+    emailed: boolean;
+  } | null>(null);
   const {
     register,
     handleSubmit,
@@ -56,13 +61,14 @@ export default function ForgotPasswordPage() {
 
         {sentTo.resetUrl && (
           <div className="mt-4 rounded-lg border border-amber-300/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
-            <p className="font-medium">No mail service in this environment</p>
+            <p className="font-medium">
+              {sentTo.emailed ? 'Development mode' : 'The email could not be sent'}
+            </p>
             <p className="mt-1 break-all">
-              The link is also in the server log. Open it:{' '}
-              <a
-                href={sentTo.resetUrl}
-                className="font-medium underline underline-offset-2"
-              >
+              {sentTo.emailed
+                ? 'The API returns the link directly, so you can test without a mailbox. Open it: '
+                : 'The link is here instead. Open it: '}
+              <a href={sentTo.resetUrl} className="font-medium underline underline-offset-2">
                 {sentTo.resetUrl}
               </a>
             </p>
@@ -98,7 +104,12 @@ export default function ForgotPasswordPage() {
       <form
         onSubmit={handleSubmit((values) =>
           forgot.mutate(values, {
-            onSuccess: (data) => setSentTo({ email: values.email, resetUrl: data.resetUrl ?? null }),
+            onSuccess: (data) =>
+              setSentTo({
+                email: values.email,
+                resetUrl: data.resetUrl ?? null,
+                emailed: data.emailed ?? false,
+              }),
           }),
         )}
         noValidate
@@ -141,12 +152,19 @@ export default function ForgotPasswordPage() {
         </Button>
 
         {forgot.isError && (
-          <p
+          <div
             role="alert"
             className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
           >
-            {errorMessage(forgot.error)}
-          </p>
+            <p>{errorMessage(forgot.error)}</p>
+            <a
+              href={supportMailto('Password reset help')}
+              className="mt-1.5 inline-flex items-center gap-1.5 font-medium underline underline-offset-2"
+            >
+              <Mail className="size-3.5" />
+              Email {SUPPORT_EMAIL} for help
+            </a>
+          </div>
         )}
       </form>
 

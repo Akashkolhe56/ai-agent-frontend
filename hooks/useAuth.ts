@@ -16,6 +16,24 @@ import type { User } from '@/types/user';
 // button that spins forever.
 const AUTH_TIMEOUT_MS = 15_000;
 
+/**
+ * Opens the dashboard. The client-side router is tried first; if it has not
+ * committed within a couple of seconds (a slow or dropped connection can leave
+ * the request hanging) a full page load finishes the job, so the user is never
+ * left staring at a success message with nothing happening.
+ */
+function goToDashboard(router: { replace: (href: string) => void }) {
+  router.replace('/dashboard');
+  setTimeout(() => {
+    if (window.location.pathname !== '/dashboard') {
+      // A full page load is the fallback when the router never commits, so
+      // the session cookie is sent with a plain document request.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign('/dashboard');
+    }
+  }, 2500);
+}
+
 export function useLogin() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -27,7 +45,7 @@ export function useLogin() {
       toast.success(`Welcome back, ${user.name.split(' ')[0]}`);
       // replace() instead of push() + refresh(): no Back button to the login
       // form and no second round trip before the dashboard starts rendering.
-      router.replace('/dashboard');
+      goToDashboard(router);
     },
     onError: (e) => toast.error(getErrorMessage(e, 'Login failed')),
   });
@@ -38,29 +56,19 @@ export function useRegister() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ name, email, password }: RegisterInput) => {
-      await api.post('/auth/register', { name, email, password }, { timeout: AUTH_TIMEOUT_MS });
-      // Sign straight in so creating an account lands you in the dashboard
-      // instead of asking for the same password a second time.
-      try {
-        const session = await api.post<{ user: User }>(
-          '/auth/login',
-          { email, password },
-          { timeout: AUTH_TIMEOUT_MS },
-        );
-        return session.data.user;
-      } catch {
-        return null;
-      }
+      // The backend signs the new account in and sets the session cookie, so
+      // this is one request instead of a sign-up followed by a sign-in.
+      const { data } = await api.post<{ user: User }>(
+        '/auth/register',
+        { name, email, password },
+        { timeout: AUTH_TIMEOUT_MS },
+      );
+      return data.user;
     },
     onSuccess: (user) => {
-      if (user) {
-        queryClient.setQueryData(['me'], user);
-        toast.success('Account created — you are signed in.');
-        router.replace('/dashboard');
-        return;
-      }
-      toast.success('Account created. Please sign in.');
-      router.replace('/login');
+      queryClient.setQueryData(['me'], user);
+      toast.success('Account created — you are signed in.');
+      goToDashboard(router);
     },
     onError: (e) => toast.error(getErrorMessage(e, 'Registration failed')),
   });
@@ -70,7 +78,7 @@ export function useForgotPassword() {
   return useMutation({
     mutationFn: async ({ email }: ForgotPasswordInput) =>
       (
-        await api.post<{ ok: boolean; resetUrl?: string | null }>(
+        await api.post<{ ok: boolean; resetUrl?: string | null; emailed?: boolean }>(
           '/auth/forgot-password',
           { email },
           { timeout: AUTH_TIMEOUT_MS },

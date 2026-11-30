@@ -17,9 +17,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               aria-hidden
               className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-linear-to-b from-brand-soft to-transparent opacity-50"
             />
-            {/* pb-24 keeps the last row (table "Next" buttons) clear of the
-                floating platform-assistant button. */}
-            <div className="relative p-4 pb-24 md:p-6 md:pb-24">{children}</div>
+            {/* pb-28 keeps the table's pagination row clear of the floating
+                assistant button, which sits in the bottom-right corner. */}
+            <div className="relative p-4 pb-28 md:p-6 md:pb-24">{children}</div>
           </main>
         </div>
       </div>

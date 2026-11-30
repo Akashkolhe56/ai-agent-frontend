@@ -84,7 +84,9 @@ export function Topbar() {
             <Search className="size-4" />
           </Button>
 
+          {/* Available on every screen size: on a phone it is an icon. */}
           <RoleRequestEntry className="hidden sm:inline-flex" />
+          <RoleRequestEntry className="sm:hidden" compact />
 
           <Button
             variant="ghost"

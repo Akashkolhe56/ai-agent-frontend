@@ -171,12 +171,12 @@ export function NotificationsBell() {
         className={cn(
           // Bigger tap target and an outlined, tinted surface on phones so the
           // bell doesn't blend into the top bar next to the other icons.
-          'relative flex size-9 items-center justify-center rounded-md border border-border/60 bg-card/70 transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:size-8 sm:border-transparent sm:bg-transparent',
+          'relative flex size-10 items-center justify-center rounded-lg border border-border/70 bg-muted/60 transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:size-8 sm:rounded-md sm:border-transparent sm:bg-transparent',
           unreadCount > 0 &&
-            'border-amber-500/50 bg-amber-500/10 text-amber-600 hover:bg-amber-500/15 dark:text-amber-400 sm:border-transparent sm:bg-transparent sm:text-foreground',
+            'border-amber-500/60 bg-amber-500/15 text-amber-700 hover:bg-amber-500/20 dark:text-amber-300 sm:border-transparent sm:bg-transparent sm:text-foreground',
         )}
       >
-        <Bell className="size-[18px] sm:size-4" />
+        <Bell className="size-5 sm:size-4" />
         {unreadCount > 0 && (
           <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold text-white ring-2 ring-card sm:-top-0.5 sm:-right-0.5">
             {unreadCount > 9 ? '9+' : unreadCount}
@@ -188,7 +188,10 @@ export function NotificationsBell() {
         <div
           role="dialog"
           aria-label="Notifications"
-          className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-xl"
+          // On a phone the bell sits near the right edge, so a 20rem panel
+          // anchored to it would run off the screen. Pin it to the viewport
+          // there, and only anchor it to the bell from the small breakpoint up.
+          className="fixed inset-x-2 top-16 z-50 overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-xl sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-80"
         >
           <div className="flex items-center justify-between gap-2 border-b px-3 py-2.5">
             <p className="text-sm font-medium">Notifications</p>

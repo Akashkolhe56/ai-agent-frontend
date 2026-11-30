@@ -3,11 +3,19 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LoginPage from '@/app/(auth)/login/page';
 
-const { mutate } = vi.hoisted(() => ({ mutate: vi.fn() }));
-vi.mock('@/hooks/useAuth', () => ({ useLogin: () => ({ mutate, isPending: false }) }));
+const { mutate, state } = vi.hoisted(() => ({
+  mutate: vi.fn(),
+  state: { isPending: false, isError: false, error: null as unknown },
+}));
+vi.mock('@/hooks/useAuth', () => ({ useLogin: () => ({ mutate, ...state }) }));
 
 describe('login page', () => {
-  beforeEach(() => mutate.mockClear());
+  beforeEach(() => {
+    mutate.mockClear();
+    state.isPending = false;
+    state.isError = false;
+    state.error = null;
+  });
 
   it('shows validation messages and does not submit an empty form', async () => {
     const user = userEvent.setup();
@@ -29,7 +37,26 @@ describe('login page', () => {
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
     await waitFor(() =>
-      expect(mutate).toHaveBeenCalledWith({ email: 'admin@example.com', password: 'Secret123' }),
+      expect(mutate).toHaveBeenCalledWith(
+        { email: 'admin@example.com', password: 'Secret123' },
+        expect.objectContaining({ onSuccess: expect.any(Function) }),
+      ),
+    );
+  });
+
+  it('offers a password reset when the sign-in fails', async () => {
+    const user = userEvent.setup();
+    state.isError = true;
+    state.error = new Error('Invalid email or password');
+    render(<LoginPage />);
+
+    await user.type(screen.getByLabelText('Work email'), 'admin@example.com');
+    await user.type(screen.getByLabelText('Password'), 'wrong');
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+    expect(await screen.findByRole('link', { name: /forgot your password/i })).toHaveAttribute(
+      'href',
+      '/forgot-password',
     );
   });
 

@@ -29,6 +29,8 @@ const roleHelp: Record<Role, string> = {
 type ButtonOwnProps = {
   label?: string;
   className?: string;
+  /** Icon only, for the narrow top bar on phones. */
+  iconOnly?: boolean;
 };
 
 type RequestRoleButtonProps = ButtonOwnProps & VariantProps<typeof buttonVariants>;
@@ -40,6 +42,7 @@ type RequestRoleButtonProps = ButtonOwnProps & VariantProps<typeof buttonVariant
 export function RequestRoleButton({
   label = 'Request a role',
   className,
+  iconOnly = false,
   variant = 'outline',
   size = 'sm',
 }: RequestRoleButtonProps) {
@@ -48,14 +51,16 @@ export function RequestRoleButton({
   return (
     <>
       <Button
-        variant={variant}
-        size={size}
+        variant={iconOnly ? 'ghost' : variant}
+        size={iconOnly ? 'icon-sm' : size}
         className={className}
         onClick={() => setOpen(true)}
         data-tour="request-role"
+        aria-label={iconOnly ? label : undefined}
+        title={iconOnly ? label : undefined}
       >
         <UserPlus className="size-3.5" />
-        {label}
+        {!iconOnly && label}
       </Button>
       <RequestRoleDialog open={open} onOpenChange={setOpen} />
     </>
@@ -66,7 +71,13 @@ export function RequestRoleButton({
  * One entry point for both audiences: non-admins get the request button, admins
  * get a link to the approval list with the pending count.
  */
-export function RoleRequestEntry({ className }: { className?: string }) {
+export function RoleRequestEntry({
+  className,
+  compact = false,
+}: {
+  className?: string;
+  compact?: boolean;
+}) {
   const { can } = useAuth();
   const { pendingCount } = useRoleRequests();
 
@@ -79,14 +90,15 @@ export function RoleRequestEntry({ className }: { className?: string }) {
             ? `${pendingCount} pending role request${pendingCount === 1 ? '' : 's'}`
             : 'Role requests'
         }
+        title="Role requests"
         className={cn(
-          buttonVariants({ variant: 'ghost', size: 'sm' }),
+          buttonVariants({ variant: 'ghost', size: compact ? 'icon-sm' : 'sm' }),
           'relative gap-1.5',
           className,
         )}
       >
         <UsersRound className="size-3.5" />
-        <span className="hidden lg:inline">Role requests</span>
+        {!compact && <span className="hidden lg:inline">Role requests</span>}
         {pendingCount > 0 && (
           <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold text-white">
             {pendingCount > 9 ? '9+' : pendingCount}
@@ -96,7 +108,7 @@ export function RoleRequestEntry({ className }: { className?: string }) {
     );
   }
 
-  return <RequestRoleButton className={className} label="Request role" />;
+  return <RequestRoleButton className={className} label="Request role" iconOnly={compact} />;
 }
 
 export function RequestRoleDialog({
@@ -119,15 +131,8 @@ export function RequestRoleDialog({
       onOpenChange(false);
       return;
     }
-    submit({
-      userId: user.id,
-      name: user.name,
-      email: user.email,
-      currentRole: user.role,
-      requestedRole: role,
-      note: note.trim(),
-    });
-    toast.success(`Request sent — an admin can approve the ${role} role in Settings.`);
+    // The server records who asked, from the session.
+    submit({ requestedRole: role, note: note.trim() });
     setNote('');
     onOpenChange(false);
   };

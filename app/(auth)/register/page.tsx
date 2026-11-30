@@ -51,12 +51,17 @@ const fields = [
 export default function RegisterPage() {
   const registerUser = useRegister();
   const [visible, setVisible] = useState<Record<string, boolean>>({});
+  // Stays true from a successful sign-up until the page unmounts, so the
+  // button keeps saying what is happening instead of snapping back.
+  const [redirecting, setRedirecting] = useState(false);
   const {
     register,
     handleSubmit,
     control,
     formState: { errors },
   } = useForm<RegisterInput>({ resolver: zodResolver(registerSchema) });
+
+  const busy = registerUser.isPending || redirecting;
 
   const password = useWatch({ control, name: 'password' }) ?? '';
   const rules = [
@@ -78,7 +83,9 @@ export default function RegisterPage() {
       </p>
 
       <form
-        onSubmit={handleSubmit((values) => registerUser.mutate(values))}
+        onSubmit={handleSubmit((values) =>
+          registerUser.mutate(values, { onSuccess: () => setRedirecting(true) }),
+        )}
         noValidate
         className="mt-6 space-y-4"
       >
@@ -142,10 +149,10 @@ export default function RegisterPage() {
         <Button
           type="submit"
           className="bg-brand-gradient shadow-brand h-10 w-full text-white hover:brightness-105"
-          disabled={registerUser.isPending}
+          disabled={busy}
         >
-          {registerUser.isPending ? 'Creating account…' : 'Create account'}
-          {!registerUser.isPending && <ArrowRight className="size-4" />}
+          {busy ? 'Creating account…' : 'Create account'}
+          {!busy && <ArrowRight className="size-4" />}
         </Button>
       </form>
 
