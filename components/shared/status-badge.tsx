@@ -1,6 +1,8 @@
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
+// Rendered as a plain span on purpose: putting these colours on
+// <Badge variant="secondary"> loses to the variant's own bg-/text- utilities,
+// which made every status look identical.
 const styles = {
   neutral: 'bg-muted text-muted-foreground',
   info: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
@@ -11,28 +13,44 @@ const styles = {
 
 type Tone = keyof typeof styles;
 
-// One place that decides which status gets which color.
+// One place that decides which status gets which colour.
 const statusTone: Record<string, Tone> = {
+  // tickets
   open: 'info',
-  running: 'info',
   pending: 'warning',
-  waiting_approval: 'warning',
+  escalated: 'danger',
   resolved: 'success',
+  closed: 'neutral',
+  // runs & steps
+  running: 'info',
+  waiting_approval: 'warning',
   completed: 'success',
   failed: 'danger',
-  escalated: 'danger',
-  closed: 'neutral',
   cancelled: 'neutral',
+  // workflows
+  draft: 'neutral',
+  active: 'success',
+  paused: 'warning',
+  // extractions
   queued: 'warning',
   processing: 'info',
+  // role requests
+  approved: 'success',
+  rejected: 'danger',
 };
 
 export function StatusBadge({ status }: { status: string }) {
   const tone = statusTone[status.toLowerCase()] ?? 'neutral';
   const label = status.replace(/_/g, ' ');
   return (
-    <Badge variant="secondary" className={cn('border-transparent capitalize', styles[tone])}>
+    <span
+      className={cn(
+        'inline-flex h-5 w-fit shrink-0 items-center gap-1.5 overflow-hidden rounded-full border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap capitalize',
+        styles[tone],
+      )}
+    >
+      <span aria-hidden className="size-1.5 rounded-full bg-current opacity-70" />
       {label}
-    </Badge>
+    </span>
   );
 }

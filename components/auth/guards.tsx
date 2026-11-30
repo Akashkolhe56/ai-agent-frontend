@@ -1,6 +1,7 @@
 'use client';
 
 import { Lock } from 'lucide-react';
+import { RequestRoleButton } from '@/components/auth/request-role';
 import { EmptyState } from '@/components/shared/empty-state';
 import type { Permission } from '@/lib/permissions';
 import { useAuth } from '@/providers/auth-provider';
@@ -31,7 +32,8 @@ export function RequirePermission({
       <EmptyState
         icon={Lock}
         title="You don't have access to this page"
-        description="Ask an administrator to change your role."
+        description="Ask an administrator to change your role, or request it yourself."
+        action={<RequestRoleButton />}
       />
     );
   }

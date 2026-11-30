@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useLogin } from '@/hooks/useAuth';
+import { getErrorMessage } from '@/lib/errors';
 import { loginSchema, type LoginInput } from '@/lib/validations/auth';
 
 export default function LoginPage() {
@@ -57,11 +58,14 @@ export default function LoginPage() {
         </div>
 
         <div className="space-y-2">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <Label htmlFor="password">Password</Label>
-            <span className="text-[11px] text-muted-foreground">
-              Protected with httpOnly cookies
-            </span>
+            <Link
+              href="/forgot-password"
+              className="text-xs font-medium text-brand-1 underline-offset-4 hover:underline"
+            >
+              Forgot password?
+            </Link>
           </div>
           <div className="relative">
             <Lock className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -94,6 +98,15 @@ export default function LoginPage() {
           {login.isPending ? 'Signing in…' : 'Sign in'}
           {!login.isPending && <ArrowRight className="size-4" />}
         </Button>
+
+        {login.isError && (
+          <p
+            role="alert"
+            className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
+            {getErrorMessage(login.error, 'Sign in failed. Check your email and password.')}
+          </p>
+        )}
       </form>
 
       <p className="mt-5 text-center text-sm text-muted-foreground">

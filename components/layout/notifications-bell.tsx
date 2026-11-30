@@ -168,11 +168,17 @@ export function NotificationsBell() {
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen((o) => !o)}
-        className="relative flex size-8 items-center justify-center rounded-md transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className={cn(
+          // Bigger tap target and an outlined, tinted surface on phones so the
+          // bell doesn't blend into the top bar next to the other icons.
+          'relative flex size-9 items-center justify-center rounded-md border border-border/60 bg-card/70 transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:size-8 sm:border-transparent sm:bg-transparent',
+          unreadCount > 0 &&
+            'border-amber-500/50 bg-amber-500/10 text-amber-600 hover:bg-amber-500/15 dark:text-amber-400 sm:border-transparent sm:bg-transparent sm:text-foreground',
+        )}
       >
-        <Bell className="size-4" />
+        <Bell className="size-[18px] sm:size-4" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold text-white ring-2 ring-card">
+          <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold text-white ring-2 ring-card sm:-top-0.5 sm:-right-0.5">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
