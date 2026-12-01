@@ -23,9 +23,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useExtractions } from '@/hooks/useExtractions';
 import { useRuns } from '@/hooks/useRun';
-import { useTickets } from '@/hooks/useTickets';
+import { useTicketStats } from '@/hooks/useTicketStats'; // changed: counts come from the server
 import { useWorkflows } from '@/hooks/useWorkflows';
-import { extractionStats, runStats, ticketStats } from '@/lib/dashboard';
+import { extractionStats, runStats } from '@/lib/dashboard'; // changed: ticketStats is no longer used here
 import { cn } from '@/lib/utils';
 import { useUiStore } from '@/lib/ui-store';
 import { useAuth } from '@/providers/auth-provider';
@@ -76,12 +76,12 @@ function ChartCard({
 export function DashboardOverview() {
   const { can } = useAuth();
   const setTourOpen = useUiStore((s) => s.setTourOpen);
-  const tickets = useTickets({});
+  const tickets = useTicketStats(); // changed
   const runs = useRuns();
   const extractions = useExtractions();
   const workflows = useWorkflows();
 
-  const t = tickets.data ? ticketStats(tickets.data) : null;
+  const t = tickets.data ?? null; // changed: the server already did the counting
   const r = runs.data ? runStats(runs.data) : null;
   const e = extractions.data ? extractionStats(extractions.data) : null;
   const activeWorkflows = workflows.data?.filter((w) => w.status === 'active').length;

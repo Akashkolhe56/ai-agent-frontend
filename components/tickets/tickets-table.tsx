@@ -24,6 +24,7 @@ import { TicketDrawer } from './ticket-drawer';
 
 const EMPTY: never[] = [];
 const SEARCH_DEBOUNCE_MS = 300;
+const PAGE_SIZE = 10;
 
 export function TicketsTable() {
   const router = useRouter();
@@ -31,17 +32,20 @@ export function TicketsTable() {
   const searchParams = useSearchParams();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  // Filters live in the URL so a filtered view can be shared and restored.
+  // Filters and the page live in the URL so a view can be shared and restored.
   const status = (searchParams.get('status') as TicketStatus | null) ?? 'all';
   const priority = (searchParams.get('priority') as TicketPriority | null) ?? 'all';
   const agent = searchParams.get('agent') ?? 'all';
   const range = (searchParams.get('range') as TicketRange | null) ?? 'all';
   const search = searchParams.get('q') ?? '';
+  const page = Math.max(1, Number(searchParams.get('page')) || 1);
 
   const setParams = (updates: Record<string, string>) => {
     const params = new URLSearchParams(searchParams.toString());
+    // Any change other than the page itself starts again from page 1.
+    if (!('page' in updates)) params.delete('page');
     for (const [key, value] of Object.entries(updates)) {
-      if (!value || value === 'all') params.delete(key);
+      if (!value || value === 'all' || (key === 'page' && value === '1')) params.delete(key);
       else params.set(key, value);
     }
     const query = params.toString();
@@ -77,18 +81,28 @@ export function TicketsTable() {
   };
 
   const cutoff = useMemo(() => rangeCutoff(range), [range]);
-  const filters = useMemo(
+  const query = useMemo(
     () => ({
       status: status === 'all' ? undefined : status,
       priority: priority === 'all' ? undefined : priority,
       assignedAgent: agent === 'all' ? undefined : agent,
       createdAfter: cutoff ? cutoff.toISOString() : undefined,
+      search: search || undefined,
+      page,
+      limit: PAGE_SIZE,
     }),
-    [status, priority, agent, cutoff],
+    [status, priority, agent, cutoff, search, page],
   );
 
-  const { data, isLoading, isError, refetch } = useTickets(filters);
-  const rows = data ?? EMPTY;
+  const { data, isLoading, isFetching, isError, refetch } = useTickets(query);
+  const rows = data?.items ?? EMPTY;
+
+  // If the page in the URL is past the end (for example, tickets were removed), step back.
+  const lastPage = data?.pages;
+  useEffect(() => {
+    if (lastPage && page > lastPage) setParams({ page: String(lastPage) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastPage, page]);
 
   const chips: FilterChip[] = [];
   if (status !== 'all')
@@ -123,8 +137,20 @@ export function TicketsTable() {
         columns={ticketColumns}
         data={rows}
         isLoading={isLoading}
+        isFetching={isFetching}
         isError={isError}
         onRetry={() => refetch()}
+        pageSize={PAGE_SIZE}
+        serverPagination={
+          data
+            ? {
+                page: data.page,
+                pages: data.pages,
+                total: data.total,
+                onPageChange: (p) => setParams({ page: String(p) }),
+              }
+            : { page: 1, pages: 1, total: 0, onPageChange: () => {} }
+        }
         searchPlaceholder="Search tickets…"
         search={searchDraft}
         onSearchChange={onSearchChange}

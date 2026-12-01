@@ -25,7 +25,8 @@ export function StartRunDialog({
 }) {
   const start = useStartRun();
   const needsTicket = workflow?.type === 'dispatch';
-  const { data: tickets, isLoading } = useTickets({ status: 'open' });
+  const { data, isLoading } = useTickets({ status: 'open', limit: 100 });
+  const tickets = data?.items;
   const [selected, setSelected] = useState('');
 
   const ticketId = selected || tickets?.[0]?.id || '';
@@ -62,6 +63,11 @@ export function StartRunDialog({
                 </option>
               ))}
             </select>
+            {data && data.total > data.items.length && (
+              <p className="text-xs text-muted-foreground">
+                Showing the newest {data.items.length} of {data.total} open tickets.
+              </p>
+            )}
             {noTickets && (
               <EmptyState
                 compact
