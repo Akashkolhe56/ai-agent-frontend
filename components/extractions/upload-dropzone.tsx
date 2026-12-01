@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
 const MAX_BYTES = 10 * 1024 * 1024;
-const ACCEPTED = ['application/pdf', 'image/png', 'image/jpeg', 'text/csv'];
+const ACCEPTED = ['application/pdf', 'image/png', 'image/jpeg'];
 
 export function UploadDropzone({
   onFile,
@@ -70,7 +70,12 @@ export function UploadDropzone({
       <p className="text-sm font-medium">
         {uploading ? 'Uploading…' : 'Drag a document here, or click to browse'}
       </p>
-      <p className="text-xs text-muted-foreground">PDF, PNG, or JPG up to 10 MB</p>
+      <p className="text-xs text-muted-foreground">
+        PDF, PNG, or JPG up to 10 MB. Text-based PDFs are read; images are saved but not read yet.
+      </p>
+      <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+        Use sample or fictional documents only. Do not upload real personal or financial data.
+      </p>
       <input
         ref={inputRef}
         type="file"
