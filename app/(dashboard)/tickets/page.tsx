@@ -3,6 +3,7 @@ import { Bot, MousePointerClick, Repeat2, Ticket } from 'lucide-react';
 import { PageGuide } from '@/components/layout/page-guide';
 import { PageHeader } from '@/components/layout/page-header';
 import { TableContentSkeleton } from '@/components/shared/skeletons';
+import { NewTicketButton } from '@/components/tickets/new-ticket-button';
 import { TicketsTable } from '@/components/tickets/tickets-table';
 
 export default function TicketsPage() {
@@ -32,6 +33,9 @@ export default function TicketsPage() {
           },
         ]}
       />
+      <div className="mb-4 flex justify-end">
+        <NewTicketButton />
+      </div>
       <Suspense fallback={<TableContentSkeleton columns={6} />}>
         <TicketsTable />
       </Suspense>
