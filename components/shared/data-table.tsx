@@ -23,6 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 import { EmptyState } from './empty-state';
 import { ErrorState } from './error-state';
 import { TableSkeleton } from './table-skeleton';
@@ -30,10 +31,20 @@ import { TableSkeleton } from './table-skeleton';
 // Module-level constant: a fresh [] on every render would make the table re-render endlessly.
 const EMPTY: never[] = [];
 
+/** Use when the server does the paging and the searching, so the data is only one page. */
+export type ServerPagination = {
+  page: number; // 1-based
+  pages: number;
+  total: number;
+  onPageChange: (page: number) => void;
+};
+
 type DataTableProps<TData, TValue> = {
   columns: ColumnDef<TData, TValue>[];
   data?: TData[];
   isLoading?: boolean;
+  /** True while new data loads but old rows are still shown (for example, changing page). */
+  isFetching?: boolean;
   isError?: boolean;
   onRetry?: () => void;
   searchPlaceholder?: string;
@@ -45,6 +56,8 @@ type DataTableProps<TData, TValue> = {
   /** Extra content inside the empty state — e.g. suggestion chips. */
   emptyAction?: React.ReactNode;
   pageSize?: number;
+  /** Server-side mode: the table shows the rows it is given and never filters or pages them itself. */
+  serverPagination?: ServerPagination;
   toolbar?: React.ReactNode; // extra filters/buttons rendered next to the search box
   onRowClick?: (row: TData) => void;
 };
@@ -53,6 +66,7 @@ export function DataTable<TData, TValue>({
   columns,
   data = EMPTY,
   isLoading,
+  isFetching,
   isError,
   onRetry,
   searchPlaceholder = 'Search…',
@@ -62,6 +76,7 @@ export function DataTable<TData, TValue>({
   emptyDescription = 'Try changing your search or filters.',
   emptyAction,
   pageSize = 10,
+  serverPagination,
   toolbar,
   onRowClick,
 }: DataTableProps<TData, TValue>) {
@@ -77,18 +92,47 @@ export function DataTable<TData, TValue>({
   const table = useReactTable({
     data,
     columns,
-    state: { sorting, globalFilter },
+    state: {
+      sorting,
+      globalFilter,
+      ...(serverPagination
+        ? { pagination: { pageIndex: serverPagination.page - 1, pageSize } }
+        : {}),
+    },
     onSortingChange: setSorting,
     onGlobalFilterChange: setGlobalFilter,
+    manualPagination: !!serverPagination,
+    manualFiltering: !!serverPagination,
+    pageCount: serverPagination?.pages,
     getCoreRowModel: getCoreRowModel(),
+    // Sorting always works on the rows currently shown (on one page in server mode).
     getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    initialState: { pagination: { pageSize } },
+    ...(serverPagination
+      ? {}
+      : {
+          getFilteredRowModel: getFilteredRowModel(),
+          getPaginationRowModel: getPaginationRowModel(),
+          initialState: { pagination: { pageSize } },
+        }),
   });
 
   const rows = table.getRowModel().rows;
-  const filteredCount = table.getFilteredRowModel().rows.length;
+
+  const resultCount = serverPagination
+    ? serverPagination.total
+    : table.getFilteredRowModel().rows.length;
+  const currentPage = serverPagination
+    ? serverPagination.page
+    : table.getState().pagination.pageIndex + 1;
+  const pageCount = serverPagination ? serverPagination.pages : table.getPageCount();
+  const canPrevious = serverPagination ? serverPagination.page > 1 : table.getCanPreviousPage();
+  const canNext = serverPagination
+    ? serverPagination.page < serverPagination.pages
+    : table.getCanNextPage();
+  const goPrevious = () =>
+    serverPagination ? serverPagination.onPageChange(serverPagination.page - 1) : table.previousPage();
+  const goNext = () =>
+    serverPagination ? serverPagination.onPageChange(serverPagination.page + 1) : table.nextPage();
 
   return (
     <div className="space-y-4">
@@ -108,7 +152,10 @@ export function DataTable<TData, TValue>({
         {toolbar}
       </div>
 
-      <div className="rounded-md border">
+      <div
+        className={cn('rounded-md border transition-opacity', isFetching && !isLoading && 'opacity-60')}
+        aria-busy={isFetching ? true : undefined}
+      >
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((group) => (
@@ -158,26 +205,16 @@ export function DataTable<TData, TValue>({
           so they stay clear of the floating assistant button. */}
       <div className="flex flex-col gap-3 pb-1 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <span>
-          {filteredCount} {filteredCount === 1 ? 'result' : 'results'}
+          {resultCount} {resultCount === 1 ? 'result' : 'results'}
         </span>
         <div className="flex items-center gap-2">
           <span>
-            Page {table.getState().pagination.pageIndex + 1} of {Math.max(table.getPageCount(), 1)}
+            Page {currentPage} of {Math.max(pageCount, 1)}
           </span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
-          >
+          <Button variant="outline" size="sm" onClick={goPrevious} disabled={!canPrevious}>
             Previous
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
-          >
+          <Button variant="outline" size="sm" onClick={goNext} disabled={!canNext}>
             Next
           </Button>
         </div>

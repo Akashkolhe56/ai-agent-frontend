@@ -4,22 +4,21 @@ import { api } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
 import type { Ticket, TicketFilters } from '@/types/ticket';
 
-export function useTickets(filters: TicketFilters) {
+export type TicketQuery = TicketFilters & { search?: string; page?: number; limit?: number };
+
+export interface TicketPage {
+  items: Ticket[];
+  total: number;
+  page: number;
+  limit: number;
+  pages: number;
+}
+
+export function useTickets(query: TicketQuery = {}) {
   return useQuery({
-    queryKey: ['tickets', filters],
-    queryFn: async () => (await api.get<Ticket[]>('/tickets', { params: filters })).data,
-    placeholderData: keepPreviousData, // keep old rows visible while a new filter loads
-    select: (all) => {
-      // Facets the backend may not support are also applied here, so the list is
-      // correct whether or not the server understands the params.
-      if (!filters.assignedAgent && !filters.createdAfter) return all;
-      const cutoff = filters.createdAfter ? new Date(filters.createdAfter).getTime() : undefined;
-      return all.filter(
-        (t) =>
-          (!filters.assignedAgent || t.assignedAgent === filters.assignedAgent) &&
-          (cutoff === undefined || new Date(t.createdAt).getTime() >= cutoff),
-      );
-    },
+    queryKey: ['tickets', query],
+    queryFn: async () => (await api.get<TicketPage>('/tickets', { params: query })).data,
+    placeholderData: keepPreviousData, // keep old rows visible while the next page loads
   });
 }
 

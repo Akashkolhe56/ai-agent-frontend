@@ -6,7 +6,6 @@ import { useTheme } from 'next-themes';
 import {
   BookOpen,
   CornerDownLeft,
-  FileSearch,
   Moon,
   Plus,
   Rocket,
@@ -307,25 +306,6 @@ export function CommandPalette() {
               );
             })
           )}
-        </div>
-
-        <div className="flex items-center justify-between gap-2 border-t bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
-          <span className="flex items-center gap-3">
-            <span className="flex items-center gap-1">
-              <kbd className="rounded border bg-background px-1 py-0.5">↑</kbd>
-              <kbd className="rounded border bg-background px-1 py-0.5">↓</kbd>
-              navigate
-            </span>
-            <span className="flex items-center gap-1">
-              <kbd className="rounded border bg-background px-1 py-0.5">↵</kbd>
-              open
-            </span>
-          </span>
-          <span className="flex items-center gap-1">
-            <FileSearch className="size-3" />
-            <span className="hidden sm:inline">Command palette</span>
-            <kbd className="rounded border bg-background px-1 py-0.5">⌘K</kbd>
-          </span>
         </div>
       </DialogContent>
     </Dialog>

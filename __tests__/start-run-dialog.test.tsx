@@ -6,14 +6,28 @@ import type { Workflow } from '@/types/workflow';
 
 const { startMutate, ticketState } = vi.hoisted(() => ({
   startMutate: vi.fn(),
-  ticketState: { data: [] as { id: string; subject: string; priority: string }[] },
+  ticketState: {
+    items: [] as { id: string; subject: string; priority: string }[],
+    // The server's total number of open tickets. null means "same as the items shown".
+    total: null as number | null,
+  },
 }));
 
 vi.mock('@/hooks/useStartRun', () => ({
   useStartRun: () => ({ mutate: startMutate, isPending: false }),
 }));
 vi.mock('@/hooks/useTickets', () => ({
-  useTickets: () => ({ data: ticketState.data, isLoading: false }),
+  // The real hook returns one page: { items, total, page, limit, pages }.
+  useTickets: () => ({
+    data: {
+      items: ticketState.items,
+      total: ticketState.total ?? ticketState.items.length,
+      page: 1,
+      limit: 100,
+      pages: 1,
+    },
+    isLoading: false,
+  }),
 }));
 
 const dispatchWorkflow: Workflow = {
@@ -35,7 +49,8 @@ const extractionWorkflow: Workflow = {
 describe('StartRunDialog', () => {
   beforeEach(() => {
     startMutate.mockClear();
-    ticketState.data = [
+    ticketState.total = null;
+    ticketState.items = [
       { id: 'TCK-1002', subject: 'Login problem', priority: 'medium' },
       { id: 'TCK-1001', subject: 'Refund not received', priority: 'high' },
     ];
@@ -90,11 +105,24 @@ describe('StartRunDialog', () => {
   });
 
   it('blocks starting when there are no open tickets', () => {
-    ticketState.data = [];
+    ticketState.items = [];
     render(<StartRunDialog workflow={dispatchWorkflow} onClose={() => {}} />);
 
     expect(screen.getByText('There are no open tickets to work on.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Start run' })).toBeDisabled();
+  });
+
+  it('says when only the newest open tickets are shown', () => {
+    ticketState.total = 250;
+    render(<StartRunDialog workflow={dispatchWorkflow} onClose={() => {}} />);
+
+    expect(screen.getByText('Showing the newest 2 of 250 open tickets.')).toBeInTheDocument();
+  });
+
+  it('does not show that note when every open ticket is listed', () => {
+    render(<StartRunDialog workflow={dispatchWorkflow} onClose={() => {}} />);
+
+    expect(screen.queryByText(/Showing the newest/)).not.toBeInTheDocument();
   });
 
   it('closes when cancelled', async () => {
