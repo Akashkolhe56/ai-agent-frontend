@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ArrowLeft, Download, Loader2 } from 'lucide-react';
+import { ArrowLeft, Download, FileDown, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { DataTable, SortableHeader } from '@/components/shared/data-table';
 import { ErrorState } from '@/components/shared/error-state';
@@ -57,7 +57,7 @@ export function ExtractionViewer({ id }: { id: string }) {
     return (
       <ErrorState
         title="Job not found"
-        message="It may have been cleared by a page refresh, since mock jobs live in memory."
+        message="This job does not exist, or you do not have access to it."
         onRetry={() => refetch()}
       />
     );
@@ -65,6 +65,7 @@ export function ExtractionViewer({ id }: { id: string }) {
 
   const baseName = job.fileName.replace(/\.[^.]+$/, '');
   const processing = job.status === 'queued' || job.status === 'processing';
+  const fileUrl = `${process.env.NEXT_PUBLIC_API_URL}/extractions/${job.id}/file`;
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -81,18 +82,27 @@ export function ExtractionViewer({ id }: { id: string }) {
           <div>
             <p className="font-semibold">{job.fileName}</p>
             <p className="text-xs text-muted-foreground">
-              {job.id} · {formatBytes(job.fileSize)} · uploaded{' '}
+              {job.id} · {formatBytes(job.fileSize)}
+              {job.documentType ? ` · ${job.documentType}` : ''} · uploaded{' '}
               {new Date(job.createdAt).toLocaleString('en-IN')}
             </p>
           </div>
-          <StatusBadge status={job.status} />
+          <div className="flex items-center gap-2">
+            {job.hasFile && (
+              <a href={fileUrl} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                <FileDown className="size-4" />
+                Original file
+              </a>
+            )}
+            <StatusBadge status={job.status} />
+          </div>
         </CardContent>
       </Card>
 
       {processing && (
         <div className="flex items-center gap-2 rounded-md border p-4 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" />
-          {job.status === 'queued' ? 'Waiting in the queue…' : 'Agents are extracting data…'}
+          {job.status === 'queued' ? 'Waiting in the queue…' : 'Reading the document…'}
         </div>
       )}
 
@@ -140,6 +150,9 @@ export function ExtractionViewer({ id }: { id: string }) {
               </Button>
             </div>
           </div>
+          <p className="text-xs text-muted-foreground">
+            Confidence is the model&apos;s own estimate. Check important values against the original file.
+          </p>
           <DataTable
             columns={columns}
             data={job.fields}
