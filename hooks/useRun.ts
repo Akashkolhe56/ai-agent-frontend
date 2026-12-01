@@ -1,8 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
+import type { Page } from '@/types/pagination';
 import type { Run } from '@/types/run';
+
+const RECENT_LIMIT = 100;
+const isActiveRun = (r: Run) => r.status === 'running' || r.status === 'waiting_approval';
 
 export function useRun(id: string) {
   return useQuery({
@@ -30,17 +34,38 @@ export function useRunDecision(id: string) {
     onError: (e) => toast.error(getErrorMessage(e, 'Could not submit decision')),
   });
 }
+
+/** The newest 100 runs as a plain array. Used by the dashboard, sidebar, bell and command palette. */
 export function useRuns() {
   return useQuery({
-    queryKey: ['runs'],
-    queryFn: async () => (await api.get<Run[]>('/runs')).data,
+    queryKey: ['runs', 'recent'],
+    queryFn: async () =>
+      (await api.get<Page<Run>>('/runs', { params: { limit: RECENT_LIMIT } })).data,
+    select: (data) => data.items,
     // Keep the list fresh while any run is still in progress.
     refetchInterval: (query) => {
       if (query.state.status === 'error') return false;
-      const active = query.state.data?.some(
-        (r) => r.status === 'running' || r.status === 'waiting_approval',
-      );
-      return active ? 3000 : false;
+      return query.state.data?.items.some(isActiveRun) ? 3000 : false;
+    },
+  });
+}
+
+export type RunQuery = {
+  status?: Run['status'];
+  search?: string;
+  page?: number;
+  limit?: number;
+};
+
+/** One page of runs, for the runs table. */
+export function useRunsPage(params: RunQuery = {}) {
+  return useQuery({
+    queryKey: ['runs', 'page', params],
+    queryFn: async () => (await api.get<Page<Run>>('/runs', { params })).data,
+    placeholderData: keepPreviousData, // keep old rows visible while the next page loads
+    refetchInterval: (query) => {
+      if (query.state.status === 'error') return false;
+      return query.state.data?.items.some(isActiveRun) ? 3000 : false;
     },
   });
 }
